@@ -1,0 +1,8 @@
+{
+  "name": "BoilerLink",
+  "version": "0.1.0",
+  "description": "Passive decoder and diagnostics for the display <-> command board UART of a Chaffoteaux boiler (plain C)",
+  "build": {
+    "srcDir": "src"
+  }
+}

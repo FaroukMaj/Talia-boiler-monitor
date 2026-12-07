@@ -1,0 +1,23 @@
+{
+  "name": "32wbc-webapp",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Monitor and control a 32WBC boiler controller over MQTT",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "test": "node --test",
+    "demo": "node test/fake-boiler.js"
+  },
+  "dependencies": {
+    "mqtt": "^5.17.0",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "aedes": "^1.2.0"
+  }
+}

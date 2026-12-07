@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boiler</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <p id="notice" role="alert"></p>
+
+    <form id="lockScreen" class="card" hidden>
+      <h1 id="lockTitle">Enter passcode</h1>
+      <label>Passcode <input id="passcode" type="password" required autocomplete="current-password"></label>
+      <label id="repeatRow">Repeat passcode <input id="repeat" type="password" autocomplete="new-password"></label>
+      <button class="primary" id="lockButton">Unlock</button>
+    </form>
+
+    <div id="listScreen" hidden>
+      <header>
+        <h1>My boilers</h1>
+        <button id="lockApp" type="button" class="plain">Lock</button>
+      </header>
+      <ul id="devices"></ul>
+      <button id="showAdd" type="button" class="wide primary">Add boiler</button>
+    </div>
+
+    <form id="addScreen" class="card" hidden>
+      <h1>Add boiler</h1>
+      <label>Boiler ID <input name="id" required maxlength="32" pattern="[A-Za-z0-9_\-]+" autocapitalize="characters" autocomplete="off"></label>
+      <label>Broker computer (name or IP address) <input name="host" required autocapitalize="none" autocomplete="off"></label>
+      <label>Port <input name="port" type="number" required min="1" max="65535" value="1883"></label>
+      <label>MQTT login <input name="user" autocapitalize="none" autocomplete="off"></label>
+      <label>MQTT password <input name="pass" type="password" autocomplete="off"></label>
+      <button class="primary">Save</button>
+      <button type="button" id="cancelAdd">Cancel</button>
+    </form>
+    <div id="panel" hidden>
+      <header>
+        <button id="back" type="button" class="plain">&larr; Boilers</button>
+        <strong id="boilerName"></strong>
+        <span id="link" role="status">Connecting</span>
+      </header>
+
+      <section id="lcd" aria-label="Boiler display">
+        <div class="lcd-modes">
+          <span data-lcd="winter">WINTER</span>
+          <span data-lcd="summer">SUMMER</span>
+          <span data-lcd="antifreeze">ANTIFREEZE</span>
+          <span data-lcd="off">OFF</span>
+          <span data-lcd="boot">BOOT</span>
+        </div>
+        <div class="lcd-main">
+          <div class="bars" id="heaterBars"><div></div><span>HEAT</span></div>
+          <div class="reading">
+            <svg id="digits" viewBox="0 0 190 100" role="img"></svg>
+            <span id="digitsLabel">°C</span>
+          </div>
+          <div class="bars" id="waterBars"><div></div><span>WATER</span></div>
+        </div>
+        <div class="lcd-flame">
+          <svg viewBox="0 0 24 24" id="flameIcon" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 2-2 2-6 1-10z"/></svg>
+          <div id="flameBars"></div>
+          <span id="flameText"></span>
+        </div>
+        <div id="screenText" class="dotline"></div>
+        <div id="errorText" class="dotline" role="alert"></div>
+      </section>
+
+      <section class="card control" data-setting="heater" data-min="40" data-max="82">
+        <h2>Heating</h2>
+      </section>
+      <section class="card control" data-setting="sanitaire" data-min="36" data-max="60">
+        <h2>Hot water</h2>
+      </section>
+
+      <section class="card">
+        <h2>Mode</h2>
+        <div class="modes">
+          <button type="button" data-mode="winter">Winter</button>
+          <button type="button" data-mode="summer">Summer</button>
+          <button type="button" data-mode="antifreeze">Antifreeze</button>
+          <button type="button" data-mode="off">Off</button>
+        </div>
+        <p class="result" id="modeResult" role="status"></p>
+      </section>
+
+      <button id="refresh" type="button" class="wide">Refresh status</button>
+      <pre id="status"></pre>
+    </div>
+  </main>
+
+  <template id="dialTemplate">
+    <div class="dial">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <path class="track" d="M26.4 93.6A47.5 47.5 0 1 1 93.6 93.6"/>
+        <path class="arc" d="M26.4 93.6A47.5 47.5 0 1 1 93.6 93.6" pathLength="100"/>
+      </svg>
+      <div class="inside">
+        <small>Boiler now</small><strong class="now">--</strong>
+        <small>Setpoint</small><span class="set">--</span>
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" class="step" data-step="-1" aria-label="Lower by 1 degree">−</button>
+      <form class="exact">
+        <input type="number" step="1" inputmode="numeric" required aria-label="Exact temperature in degrees">
+        <button>Set</button>
+      </form>
+      <button type="button" class="step" data-step="+1" aria-label="Raise by 1 degree">+</button>
+    </div>
+    <p class="result" role="status"></p>
+  </template>
+
+  <script src="/app.js"></script>
+</body>
+</html>

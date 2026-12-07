@@ -1,2 +1,166 @@
-# Talia-boiler-monitor
-An experimental ESP32-based monitoring interface for first-generation Chaffoteaux Talia gas boilers.
+# 32WBC: ESP32 Wi-Fi controller for a Chaffoteaux boiler
+
+An ESP32 that listens to the serial link between the **control board** and the **display** of a
+Chaffoteaux boiler (observed on a Talia Green), decodes it, and lets you read and control the boiler
+over **MQTT**.
+
+By **Farouk Majdoub**. Open source under AGPL-3.0, see [License](#license).
+
+> **Unofficial project, use at your own risk.** It is not affiliated with or endorsed by Chaffoteaux.
+> The ESP32 only connects to the serial link between the two boards. Gas control and safety stay with
+> the boiler's own control board. A **badly installed** device is still a risk: there is mains voltage
+> inside the boiler, a wrong connection can damage the boards, and opening the boiler may void the
+> warranty or be restricted where you live. If you are not qualified, ask someone who is.
+
+## What it does
+
+- Reads the mode (winter, summer, antifreeze, off), boiler temperature, setpoints, flame, error code
+  and the text on the display's dotted line.
+- Sets the mode and the heating and hot water temperatures by pressing the display's own keys: it only
+  modifies frames the real display already sends.
+- Publishes every value over MQTT, only when it changes.
+- Wi-Fi setup through a captive portal, firmware updates over Wi-Fi, debug console on USB.
+
+## Status
+
+| Feature | State |
+|---|---|
+| Frame format and checksum | Confirmed |
+| Mode, boiler temperature, hot water setpoint, flame icon, "chauffage" state | Confirmed on a real boiler |
+| MQTT state publishing, `SYNC`, firmware update over Wi-Fi | Confirmed on a real boiler |
+| Key injection (mode, dials, ON/OFF) | Tested on a test bench |
+| Temperature commands (`+1`, `-1`, absolute target) in the current version | Built, not yet tested on a real boiler |
+| `Post Circ Chge` and `sanitaire` screen texts | Observed by eye, decoding not yet verified on a real boiler |
+| Flame bars | Only values 1 to 3 seen |
+| Other operating states (first ignition attempt, etc.) | Unknown |
+
+Other boiler models may use a different protocol. Compare your own captures with
+[docs/protocol.md](docs/protocol.md) before sending anything.
+
+## Hardware
+
+- ESP32 development board (`esp32dev`, WROOM module). On WROVER modules GPIO16/17 are not available.
+- Both boiler lines are UART, **9600 baud, 8N1**.
+
+> **Measure the voltage of the boiler lines before connecting anything.** ESP32 pins accept 3.3 V
+> only. If the lines run higher you need level shifting or a divider on the inputs, and the ESP32's
+> 3.3 V output must be high enough for the receiving board.
+
+### Option A: full bridge
+
+The ESP32 sits between the two boards and forwards every byte.
+
+| Connection | ESP32 pin |
+|---|---|
+| control board TX → ESP32 | GPIO16 |
+| ESP32 → control board RX | GPIO17 |
+| display TX → ESP32 | GPIO25 |
+| ESP32 → display RX | GPIO26 |
+| common ground | GND |
+
+If the ESP32 loses power, the two boards stop talking to each other. Keep a way to restore the
+original wires.
+
+### Option B: tap the status line, bridge the key line (what the author runs)
+
+| Connection | Wiring |
+|---|---|
+| control board TX → display RX | original direct wire, with a tap to GPIO16 |
+| ESP32 → display RX (GPIO26) | not connected |
+| display TX → control board RX | through the ESP32: GPIO25 in, GPIO17 out |
+| common ground | GND |
+
+The display keeps updating even without the ESP32, and key commands still work. The keys of the
+display only work while the ESP32 is running.
+
+### Listen only
+
+Build with `-DBOILER_FORWARD=0` in `firmware/platformio.ini`. The TX pins are not assigned, so nothing is
+driven on the boiler lines. This is the safest first step.
+
+Pins are set in [firmware/include/boiler_config.h](firmware/include/boiler_config.h): status LED on GPIO5, and GPIO22
+held high at boot erases the saved Wi-Fi settings.
+
+## Build and install
+
+1. Install [PlatformIO](https://platformio.org/).
+2. Open the `firmware/` folder. Copy `include/secrets.example.h` to `include/secrets.h` and enter your MQTT broker, credentials,
+   topics and an access point password (8 characters or more). `secrets.h` is ignored by git.
+3. Build and flash over USB, from `firmware/`:
+
+   ```
+   pio run -t upload
+   pio device monitor
+   ```
+
+4. On first start the ESP32 opens a Wi-Fi access point named after your device ID. Join it with your
+   access point password and enter your Wi-Fi settings.
+
+> The compiled `firmware.bin` contains your passwords. Do not share or commit it.
+
+## Firmware update over Wi-Fi
+
+1. Run `pio run` in `firmware/`. The file is `.pio/build/esp32dev/firmware.bin`.
+2. Publish `OTA` to `<ID>/Rx`.
+3. Within 5 minutes, join the access point named after your device ID.
+4. Open `http://192.168.4.1`, choose **Update**, and upload `firmware.bin`.
+
+## Using it over MQTT
+
+| Topic | Example | Meaning |
+|---|---|---|
+| `<ID>/Rx` | `SYNC` | send all values again |
+| `<ID>/Rx/Mode` | `winter` | set the mode |
+| `<ID>/Rx/heater/temp` | `54` | set the heating temperature (40 to 82 °C) |
+| `<ID>/Rx/sanitaire/temp` | `48` | set the hot water temperature (36 to 60 °C) |
+| `<ID>/Rx/heater` | `+1` | one degree up |
+| `<ID>/Tx/Temp` | `37` | boiler temperature |
+| `<ID>/Tx/Screen` | `state: chauffage` | what the display is showing |
+
+Full reference: [docs/mqtt.md](docs/mqtt.md).
+
+**Security:** the connection is plain MQTT without encryption, and anyone who can publish to your
+broker can change the settings or switch the boiler off. Keep the broker on a trusted network, use
+strong credentials and never expose it to the internet.
+
+## Web app
+
+A small Node.js app with a passcode, a list of your boilers and a copy of the boiler's display.
+See [webapp/README.md](webapp/README.md). To try it without a boiler: `npm install`, then `npm run demo`
+in `webapp/`. Reading values has been tried on a real boiler. Changing the mode and temperatures has only
+been tested with a simulated one.
+
+## USB debug console
+
+115200 baud. It shows the frames of both lines with a decoded summary. Type `help` for the commands.
+The raw injection commands (`press`, `frame`, `send`, `dset`) can send arbitrary data to the boards:
+use them on a test bench only. `dset` can change settings stored in the display, such as its language.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `firmware/src/main.cpp` | Wi-Fi, MQTT, LED, mode and temperature jobs |
+| `firmware/lib/BoilerLink/` | UART bridge, frame parser, decoders, key injection, console |
+| `firmware/include/` | pins and the example secrets file |
+| `webapp/` | web app to monitor and control the boiler |
+| `docs/` | protocol, MQTT reference, display message table |
+
+## Join in
+
+- **Tried it on your boiler?** Open an issue with the model and whether it worked.
+- **Found a new state or screen?** Send the frames and what the display showed.
+- **Improved the code?** Pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Remove network details and passwords from anything you post.
+
+## License
+
+[GNU Affero General Public License v3.0](LICENSE). Copyright 2026 Farouk Majdoub.
+
+You may use, modify, share and sell it. If you distribute it, or let people use a modified version
+over a network, you must make your source code available to them under the same license. The
+[LICENSE](LICENSE) text is what applies.
+
+Third-party libraries (PubSubClient, WiFiManager, the Arduino core for ESP32) keep their own
+licenses.
