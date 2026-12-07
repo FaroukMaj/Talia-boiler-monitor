@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" font-family="Arial, sans-serif" font-size="14">
   <rect width="1000" height="720" fill="#fff"/>
-  <text x="500" y="30" text-anchor="middle" font-size="20" font-weight="bold">32WBC wiring (Option B)</text>
+  <text x="500" y="30" text-anchor="middle" font-size="20" font-weight="bold">32WBC wiring</text>
 
   <g fill="#f5f7f9" stroke="#333" stroke-width="1.5">
     <rect x="20" y="60" width="160" height="310" rx="8"/>

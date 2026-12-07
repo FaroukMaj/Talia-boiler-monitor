@@ -18,11 +18,11 @@ Connector pins, left to right:
 | 4 | GND | GND |
 | 5 | +5 V | +5 V |
 
-In the author's build the boiler's data lines are 5 V. A 4-channel level shifter has 5 V on its HV side
+In my build the boiler's data lines are 5 V. A 4-channel level shifter has 5 V on its HV side
 and the ESP32's 3.3 V on its LV side, and the ESP32 is powered from the connector's +5 V through VIN.
 Labels on your boards may differ.
 
 **Never connect +12 V to the ESP32 or the level shifter.** Disconnect the boiler from mains before
 working inside it.
 
-![The author's installation](images/wiring.jpg)
+![My installation](images/wiring.jpg)

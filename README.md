@@ -6,6 +6,10 @@ over **MQTT**.
 
 By **Farouk Majdoub**. Open source under AGPL-3.0, see [License](#license).
 
+> **Made partly with AI.** This code was written partially with Claude, Anthropic's AI. **Test it
+> before you leave it connected:** watch the boiler while you try each function, and keep a way to put
+> the original wires back.
+
 > **Unofficial project, use at your own risk.** It is not affiliated with or endorsed by Chaffoteaux.
 > The ESP32 only connects to the serial link between the two boards. Gas control and safety stay with
 > the boiler's own control board. A **badly installed** device is still a risk: there is mains voltage
@@ -45,7 +49,7 @@ It does not replace a room thermostat and has no relay for the thermostat termin
 - Sets the mode and the heating and hot water temperatures by pressing the display's own keys: it only
   modifies frames the real display already sends.
 - Publishes every value over MQTT, only when it changes.
-- Wi-Fi setup through a captive portal, firmware updates over Wi-Fi, debug console on USB.
+- Wi-Fi setup through a captive portal, debug console on USB.
 
 ## Status
 
@@ -53,7 +57,7 @@ It does not replace a room thermostat and has no relay for the thermostat termin
 |---|---|
 | Frame format and checksum | Confirmed |
 | Mode, boiler temperature, hot water setpoint, flame icon, "chauffage" state | Confirmed on a real boiler |
-| MQTT state publishing, `SYNC`, firmware update over Wi-Fi | Confirmed on a real boiler |
+| MQTT state publishing, `SYNC` | Confirmed on a real boiler |
 | Mode and temperature commands over MQTT | Confirmed on a real boiler |
 | Other key injection (ON/OFF, raw keys) | Tested on a test bench |
 | Temperature commands (`+1`, `-1`, absolute target) in the current version | Confirmed on a real boiler |
@@ -75,64 +79,48 @@ Schematics and connector pinout: [docs/wiring.md](docs/wiring.md).
 > only. If the lines run higher you need level shifting or a divider on the inputs, and the ESP32's
 > 3.3 V output must be high enough for the receiving board.
 
-### Option A: full bridge
-
-The ESP32 sits between the two boards and forwards every byte.
-
-| Connection | ESP32 pin |
-|---|---|
-| control board TX → ESP32 | GPIO16 |
-| ESP32 → control board RX | GPIO17 |
-| display TX → ESP32 | GPIO25 |
-| ESP32 → display RX | GPIO26 |
-| common ground | GND |
-
-If the ESP32 loses power, the two boards stop talking to each other. Keep a way to restore the
-original wires.
-
-### Option B: tap the status line, bridge the key line (what the author runs)
+### Wiring: tap the status line, bridge the key line
 
 | Connection | Wiring |
 |---|---|
 | control board TX → display RX | original direct wire, with a tap to GPIO16 |
-| ESP32 → display RX (GPIO26) | not connected |
 | display TX → control board RX | through the ESP32: GPIO25 in, GPIO17 out |
 | common ground | GND |
 
-The display keeps updating even without the ESP32, and key commands still work. The keys of the
-display only work while the ESP32 is running.
+Both data connections to the ESP32 go through the level shifter, see [docs/wiring.md](docs/wiring.md).
+The display keeps updating even without the ESP32. The keys of the display only work while the ESP32
+is running.
 
 ### Listen only
 
 Build with `-DBOILER_FORWARD=0` in `firmware/platformio.ini`. The TX pins are not assigned, so nothing is
-driven on the boiler lines. This is the safest first step.
+driven on the boiler lines. **Do not cut any wire for this build:** leave both original connections in
+place and only tap them (control board TX to GPIO16, display TX to GPIO25). With the key line cut, a
+listen only build would leave the display's keys dead. This is the safest first step.
 
 Pins are set in [firmware/include/boiler_config.h](firmware/include/boiler_config.h): status LED on GPIO5, and GPIO22
 held high at boot erases the saved Wi-Fi settings.
 
 ## Build and install
 
-1. Install [PlatformIO](https://platformio.org/).
-2. Open the `firmware/` folder. Copy `include/secrets.example.h` to `include/secrets.h` and enter your MQTT broker, credentials,
-   topics and an access point password (8 characters or more). `secrets.h` is ignored by git.
-3. Build and flash over USB, from `firmware/`:
+1. Install [Visual Studio Code](https://code.visualstudio.com/), then add the **PlatformIO IDE**
+   extension from its Extensions panel.
+2. In VS Code choose **File → Open Folder** and open the `firmware/` folder.
+3. Copy `include/secrets.example.h`, name the copy `include/secrets.h` and complete it:
 
-   ```
-   pio run -t upload
-   pio device monitor
-   ```
+   | Setting | Enter |
+   |---|---|
+   | `mqtt_server` | your MQTT broker's name or IP address |
+   | `ID_Device` | an ID for your device, for example `BOILER001` |
+   | `Client_Num`, `Pass_Cli` | your MQTT user and password |
+   | `Topic_Rx`, `Topic_Tx` | your ID followed by `/Rx` and `/Tx` |
+   | `AP_Password` | a password for the Wi-Fi setup network, 8 characters or more |
 
-4. On first start the ESP32 opens a Wi-Fi access point named after your device ID. Join it with your
+4. Connect the ESP32 by USB and flash it with **PlatformIO: Upload** (the → button in the bottom bar).
+5. On first start the ESP32 opens a Wi-Fi access point named after your device ID. Join it with your
    access point password and enter your Wi-Fi settings.
 
-> The compiled `firmware.bin` contains your passwords. Do not share or commit it.
-
-## Firmware update over Wi-Fi
-
-1. Run `pio run` in `firmware/`. The file is `.pio/build/esp32dev/firmware.bin`.
-2. Publish `OTA` to `<ID>/Rx`.
-3. Within 5 minutes, join the access point named after your device ID.
-4. Open `http://192.168.4.1`, choose **Update**, and upload `firmware.bin`.
+> `secrets.h` and the compiled `firmware.bin` contain your passwords. Do not share or commit them.
 
 ## Using it over MQTT
 
@@ -181,14 +169,12 @@ use them on a test bench only. `dset` can change settings stored in the display,
 - **Found a new state or screen?** Send the frames and what the display showed.
 - **Improved the code?** Pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Remove network details and passwords from anything you post.
-
 ## Disclaimer
 
 - This is an independent hobby project, not affiliated with, approved or supported by Chaffoteaux or
   Ariston. Product names belong to their owners and are used only to say what it was tried on.
-- It is provided **as is, without any warranty**. You build, install and use it at your own risk. The
-  author accepts no liability for damage, injury, loss of heating or hot water, or other costs, as far
+- It is provided **as is, without any warranty**. You build, install and use it at your own risk. I
+  accept no liability for damage, injury, loss of heating or hot water, or other costs, as far
   as the law allows.
 - Opening the boiler exposes mains voltage and gas components. Disconnect the power first, and use a
   qualified technician if you are not one. Local rules may restrict who may open a boiler.
