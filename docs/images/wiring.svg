@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" font-family="Arial, sans-serif" font-size="14">
+  <rect width="1000" height="720" fill="#fff"/>
+  <text x="500" y="30" text-anchor="middle" font-size="20" font-weight="bold">32WBC wiring (Option B)</text>
+
+  <g fill="#f5f7f9" stroke="#333" stroke-width="1.5">
+    <rect x="20" y="60" width="160" height="310" rx="8"/>
+    <rect x="820" y="60" width="160" height="310" rx="8"/>
+    <rect x="300" y="420" width="160" height="230" rx="8"/>
+    <rect x="620" y="420" width="160" height="230" rx="8"/>
+  </g>
+  <g font-weight="bold" text-anchor="middle">
+    <text x="100" y="78">Display / keypad</text>
+    <text x="900" y="78">Control board</text>
+    <text x="380" y="440">Level shifter</text>
+    <text x="700" y="440">ESP32</text>
+  </g>
+
+  <g fill="none" stroke-width="3">
+    <path d="M180 100H820" stroke="#999" stroke-dasharray="8 6"/>
+    <path d="M180 160H200V470H300" stroke="#1668c7"/>
+    <path d="M820 160H240V510H300" stroke="#7b3fbf"/>
+    <path d="M180 220H820 M270 220V550H300" stroke="#e07000"/>
+    <path d="M180 280H820 M225 280V625H300 M460 625H620" stroke="#222"/>
+    <path d="M180 340H820 M285 340V590H300 M800 340V470H780" stroke="#c62828"/>
+    <path d="M460 470H620" stroke="#1668c7"/>
+    <path d="M460 510H620" stroke="#7b3fbf"/>
+    <path d="M460 550H620" stroke="#e07000"/>
+    <path d="M460 590H620" stroke="#c62828"/>
+  </g>
+  <g fill="#222">
+    <circle cx="270" cy="220" r="5"/><circle cx="225" cy="280" r="5"/>
+    <circle cx="285" cy="340" r="5"/><circle cx="800" cy="340" r="5"/>
+  </g>
+
+  <g>
+    <text x="170" y="105" text-anchor="end">1  +12 V</text>
+    <text x="170" y="165" text-anchor="end">2  TXD</text>
+    <text x="170" y="225" text-anchor="end">3  RXD</text>
+    <text x="170" y="285" text-anchor="end">4  GND</text>
+    <text x="170" y="345" text-anchor="end">5  +5 V</text>
+    <text x="830" y="105">1  +12 V</text>
+    <text x="830" y="165">2  RXD</text>
+    <text x="830" y="225">3  TXD</text>
+    <text x="830" y="285">4  GND</text>
+    <text x="830" y="345">5  +5 V</text>
+    <text x="310" y="475">HV1</text><text x="310" y="515">HV2</text><text x="310" y="555">HV3</text><text x="310" y="595">HV</text><text x="310" y="630">GND</text>
+    <text x="450" y="475" text-anchor="end">LV1</text><text x="450" y="515" text-anchor="end">LV2</text><text x="450" y="555" text-anchor="end">LV3</text><text x="450" y="595" text-anchor="end">LV</text><text x="450" y="630" text-anchor="end">GND</text>
+    <text x="630" y="475">GPIO25 (in)</text><text x="630" y="515">GPIO17 (out)</text><text x="630" y="555">GPIO16 (in)</text><text x="630" y="595">3V3</text><text x="630" y="630">GND</text>
+    <text x="770" y="475" text-anchor="end">VIN</text>
+  </g>
+  <g font-size="13" fill="#555">
+    <text x="500" y="93" text-anchor="middle">+12 V stays direct, not used by the ESP32</text>
+    <text x="500" y="152" text-anchor="middle">pin 2 wire is cut: keys go through the ESP32</text>
+    <text x="500" y="212" text-anchor="middle">pin 3 stays direct, the ESP32 only taps it</text>
+    <text x="20" y="680">Pins are numbered left to right: on the control board, with the PCB turned as in wiring.jpg.</text>
+    <text x="20" y="700">Check every voltage with a meter before connecting. Mains voltage is present inside the boiler.</text>
+  </g>
+</svg>

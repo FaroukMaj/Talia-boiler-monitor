@@ -12,6 +12,32 @@ By **Farouk Majdoub**. Open source under AGPL-3.0, see [License](#license).
 > inside the boiler, a wrong connection can damage the boards, and opening the boiler may void the
 > warranty or be restricted where you live. If you are not qualified, ask someone who is.
 
+## This is not a dry contact thermostat
+
+Most "smart boiler" add-ons are a relay on the boiler's thermostat terminals that can only call for
+heat or stop calling. **32WBC is not that.** It connects to the data link between the control board
+and the display, so it reads what the boiler reports and changes settings as the keypad would.
+
+| | Dry contact thermostat | 32WBC |
+|---|---|---|
+| Connects to | the thermostat terminals | the display's data link, inside the boiler |
+| Controls | heat demand on or off | mode, heating and hot water temperatures |
+| Reads from the boiler | nothing | temperature, flame, errors, display text |
+| Measures room temperature | usually | **no** |
+| Schedules | usually | **no**, add them in your MQTT or home automation software |
+
+It does not replace a room thermostat and has no relay for the thermostat terminals.
+
+## Photos
+
+| Installed on a Talia Green | The boiler's display |
+|---|---|
+| <img src="docs/images/boiler.jpg" alt="Boiler with the Wi-Fi antenna" width="360"> | <img src="docs/images/display.jpg" alt="Boiler display" width="360"> |
+
+| ESP32 inside the boiler | Web app |
+|---|---|
+| <img src="docs/images/wiring.jpg" alt="ESP32 board wired next to the control board" width="460"> | <img src="docs/images/webapp.png" alt="Web app boiler page" width="240"> |
+
 ## What it does
 
 - Reads the mode (winter, summer, antifreeze, off), boiler temperature, setpoints, flame, error code
@@ -28,8 +54,9 @@ By **Farouk Majdoub**. Open source under AGPL-3.0, see [License](#license).
 | Frame format and checksum | Confirmed |
 | Mode, boiler temperature, hot water setpoint, flame icon, "chauffage" state | Confirmed on a real boiler |
 | MQTT state publishing, `SYNC`, firmware update over Wi-Fi | Confirmed on a real boiler |
-| Key injection (mode, dials, ON/OFF) | Tested on a test bench |
-| Temperature commands (`+1`, `-1`, absolute target) in the current version | Built, not yet tested on a real boiler |
+| Mode and temperature commands over MQTT | Confirmed on a real boiler |
+| Other key injection (ON/OFF, raw keys) | Tested on a test bench |
+| Temperature commands (`+1`, `-1`, absolute target) in the current version | Confirmed on a real boiler |
 | `Post Circ Chge` and `sanitaire` screen texts | Observed by eye, decoding not yet verified on a real boiler |
 | Flame bars | Only values 1 to 3 seen |
 | Other operating states (first ignition attempt, etc.) | Unknown |
@@ -38,6 +65,8 @@ Other boiler models may use a different protocol. Compare your own captures with
 [docs/protocol.md](docs/protocol.md) before sending anything.
 
 ## Hardware
+
+Schematics and connector pinout: [docs/wiring.md](docs/wiring.md).
 
 - ESP32 development board (`esp32dev`, WROOM module). On WROVER modules GPIO16/17 are not available.
 - Both boiler lines are UART, **9600 baud, 8N1**.
@@ -127,8 +156,8 @@ strong credentials and never expose it to the internet.
 
 A small Node.js app with a passcode, a list of your boilers and a copy of the boiler's display.
 See [webapp/README.md](webapp/README.md). To try it without a boiler: `npm install`, then `npm run demo`
-in `webapp/`. Reading values has been tried on a real boiler. Changing the mode and temperatures has only
-been tested with a simulated one.
+in `webapp/`. Reading values has been tried on a real boiler. Its mode and temperature controls have been tested
+with a simulated one; the same MQTT commands work on a real boiler from another app.
 
 ## USB debug console
 
@@ -153,6 +182,19 @@ use them on a test bench only. `dset` can change settings stored in the display,
 - **Improved the code?** Pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Remove network details and passwords from anything you post.
+
+## Disclaimer
+
+- This is an independent hobby project, not affiliated with, approved or supported by Chaffoteaux or
+  Ariston. Product names belong to their owners and are used only to say what it was tried on.
+- It is provided **as is, without any warranty**. You build, install and use it at your own risk. The
+  author accepts no liability for damage, injury, loss of heating or hot water, or other costs, as far
+  as the law allows.
+- Opening the boiler exposes mains voltage and gas components. Disconnect the power first, and use a
+  qualified technician if you are not one. Local rules may restrict who may open a boiler.
+- Changing the wiring may void your warranty or affect your insurance and maintenance contract.
+- It is not a safety device. Do not rely on it for frost protection, alarms or anything that could
+  cause harm if it stops working, loses Wi-Fi or shows a wrong value.
 
 ## License
 
